@@ -33,8 +33,14 @@ def normalize_city_names(city_names: list[str]) -> list[str]:
 
 
 
+
 def get_manual_city_input() -> list[str]:
-    """Collect multiple city names from the user."""
+    """
+    Get multiple city names from the user.
+
+    Returns:
+        List of normalized city names.
+    """
     user_input = input(
         "Enter city names separated by commas: "
     )
