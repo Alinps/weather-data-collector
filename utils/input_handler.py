@@ -1,3 +1,7 @@
+import csv
+from pathlib import Path
+
+
 
 def normalize_city_names(city_names: list[str]) -> list[str]:
     """
@@ -46,5 +50,52 @@ def get_manual_city_input() -> list[str]:
     )
 
     city_names = user_input.split(",")
+
+    return normalize_city_names(city_names)
+
+
+
+
+def read_cities_from_csv(file_path: Path) -> list[str]:
+    """
+    Read city names from a CSV file.
+
+    Args:
+        file_path: Path to the CSV file.
+
+    Returns:
+        List of normalized city names.
+
+    Raises:
+        FileNotFoundError: If the CSV file does not exist.
+        ValueError: If the CSV file does not contain
+                    the required city column.
+    """
+    if not file_path.is_file():
+        raise FileNotFoundError(
+            f"CSV file not found: {file_path}"
+        )
+
+    with file_path.open(
+        mode="r",
+        encoding="utf-8-sig",
+        newline=""
+    ) as csv_file:
+
+        reader = csv.DictReader(csv_file)
+
+        if reader.fieldnames is None:
+            raise ValueError("CSV file is empty.")
+
+        if "city" not in reader.fieldnames:
+            raise ValueError(
+                "CSV file must contain a 'city' column."
+            )
+
+        city_names = [
+            row["city"]
+            for row in reader
+            if row.get("city") is not None
+        ]
 
     return normalize_city_names(city_names)

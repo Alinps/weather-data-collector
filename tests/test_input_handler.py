@@ -5,6 +5,11 @@ from unittest.mock import patch
 
 from utils.input_handler import get_manual_city_input
 
+import csv
+
+import pytest
+
+from utils.input_handler import read_cities_from_csv
 
 def test_normalize_city_names():
     cities = [" Kochi ", "Bengaluru", "Chennai"]
@@ -88,3 +93,84 @@ def test_empty_manual_input():
         result = get_manual_city_input()
 
     assert result == []
+
+
+
+
+def test_read_cities_from_csv(tmp_path):
+    csv_file = tmp_path / "cities.csv"
+
+    csv_file.write_text(
+        "city\nKochi\nBengaluru\nChennai\n",
+        encoding="utf-8"
+    )
+
+    result = read_cities_from_csv(csv_file)
+
+    assert result == ["Kochi", "Bengaluru", "Chennai"]
+
+
+def test_read_csv_with_duplicates(tmp_path):
+    csv_file = tmp_path / "cities.csv"
+
+    csv_file.write_text(
+        "city\nKochi\nkochi\nBengaluru\n",
+        encoding="utf-8"
+    )
+
+    result = read_cities_from_csv(csv_file)
+
+    assert result == ["Kochi", "Bengaluru"]
+
+
+def test_read_csv_with_empty_values(tmp_path):
+    csv_file = tmp_path / "cities.csv"
+
+    csv_file.write_text(
+        "city\nKochi\n\nChennai\n",
+        encoding="utf-8"
+    )
+
+    result = read_cities_from_csv(csv_file)
+
+    assert result == ["Kochi", "Chennai"]
+
+
+def test_csv_file_not_found(tmp_path):
+    csv_file = tmp_path / "missing.csv"
+
+    with pytest.raises(FileNotFoundError):
+        read_cities_from_csv(csv_file)
+
+
+def test_csv_missing_city_column(tmp_path):
+    csv_file = tmp_path / "cities.csv"
+
+    csv_file.write_text(
+        "location\nKochi\nBengaluru\n",
+        encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match="city"):
+        read_cities_from_csv(csv_file)
+
+
+def test_empty_csv_file(tmp_path):
+    csv_file = tmp_path / "cities.csv"
+    csv_file.write_text("", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="empty"):
+        read_cities_from_csv(csv_file)
+
+
+def test_csv_with_utf8_bom(tmp_path):
+    csv_file = tmp_path / "cities.csv"
+
+    csv_file.write_text(
+        "city\nKochi\nChennai\n",
+        encoding="utf-8-sig"
+    )
+
+    result = read_cities_from_csv(csv_file)
+
+    assert result == ["Kochi", "Chennai"]
