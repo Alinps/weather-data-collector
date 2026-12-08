@@ -11,6 +11,8 @@ from exceptions.weather_exceptions import (
     WeatherAuthenticationError,
     WeatherRequestError,
     WeatherServiceUnavailableError,
+    WeatherConnectionError,
+    WeatherTimeoutError,
 )
 
 
@@ -255,3 +257,46 @@ def test_fetch_weather_data_http_error(
 
     with pytest.raises(expected_exception):
         fetch_weather_data("Kochi")
+
+
+
+@patch("services.weather_service.get_api_key")
+@patch("services.weather_service.requests.get")
+def test_fetch_weather_data_timeout(
+    mock_get,
+    mock_get_api_key,
+):
+    mock_get_api_key.return_value = "test_api_key"
+
+    mock_get.side_effect = requests.exceptions.Timeout(
+        "Request timed out"
+    )
+
+    with pytest.raises(WeatherTimeoutError) as exc_info:
+        fetch_weather_data("Kochi")
+
+    assert isinstance(
+        exc_info.value.__cause__,
+        requests.exceptions.Timeout,
+    )
+
+
+@patch("services.weather_service.get_api_key")
+@patch("services.weather_service.requests.get")
+def test_fetch_weather_data_connection_error(
+    mock_get,
+    mock_get_api_key,
+):
+    mock_get_api_key.return_value = "test_api_key"
+
+    mock_get.side_effect = requests.exceptions.ConnectionError(
+        "Connection failed"
+    )
+
+    with pytest.raises(WeatherConnectionError) as exc_info:
+        fetch_weather_data("Kochi")
+
+    assert isinstance(
+        exc_info.value.__cause__,
+        requests.exceptions.ConnectionError,
+    )

@@ -1,6 +1,11 @@
 
 import requests
 
+from requests.exceptions import (
+    ConnectionError as RequestsConnectionError,
+    Timeout,
+)
+
 from config.settings import get_api_key
 
 from exceptions.weather_exceptions import (
@@ -9,7 +14,11 @@ from exceptions.weather_exceptions import (
     WeatherAuthenticationError,
     WeatherRequestError,
     WeatherServiceUnavailableError,
+    WeatherConnectionError,
+    WeatherTimeoutError,
+    
 )
+
 
 
 BASE_URL = "https://api.openweathermap.org/data/2.5/weather"
@@ -49,34 +58,34 @@ def _handle_http_error(response: requests.Response) -> None:
 def fetch_weather_data(city: str) -> dict:
     """
     Fetch current weather data for a city.
-
-    Args:
-        city: Name of the city.
-
-    Returns:
-        JSON response from OpenWeatherMap.
-
-    Raises:
-        requests.exceptions.RequestException:
-            If the HTTP request fails.
     """
     params = {
         "q": city,
         "appid": get_api_key(),
-        "units": "metric"
+        "units": "metric",
     }
 
-    response = requests.get(
-        BASE_URL,
-        params=params,
-        timeout=10
-    )
+    try:
+        response = requests.get(
+            BASE_URL,
+            params=params,
+            timeout=10,
+        )
+
+    except Timeout as exc:
+        raise WeatherTimeoutError(
+            "Weather API request timed out."
+        ) from exc
+
+    except RequestsConnectionError as exc:
+        raise WeatherConnectionError(
+            "Unable to connect to the weather API."
+        ) from exc
 
     if not response.ok:
         _handle_http_error(response)
 
     return response.json()
-
 
 
 

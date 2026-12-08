@@ -26,3 +26,15 @@ class WeatherServiceUnavailableError(WeatherAPIError):
 
 class WeatherRequestError(WeatherAPIError):
     """Raised for other unsuccessful API requests."""
+
+
+class WeatherNetworkError(WeatherError):
+    """Base exception for weather network errors."""
+
+
+class WeatherTimeoutError(WeatherNetworkError):
+    """Raised when the weather API request times out."""
+
+
+class WeatherConnectionError(WeatherNetworkError):
+    """Raised when a connection to the weather API cannot be established."""
