@@ -1,0 +1,90 @@
+
+from unittest.mock import patch
+
+import pytest
+import requests
+
+from services.weather_service import fetch_weather_data
+
+
+@patch("services.weather_service.get_api_key")
+@patch("services.weather_service.requests.get")
+def test_fetch_weather_data_success(
+    mock_get,
+    mock_get_api_key
+):
+    mock_get_api_key.return_value = "test_api_key"
+
+    mock_response = mock_get.return_value
+
+    mock_response.json.return_value = {
+        "name": "Kochi",
+        "main": {
+            "temp": 29.5,
+            "humidity": 78
+        }
+    }
+
+    mock_response.raise_for_status.return_value = None
+
+    result = fetch_weather_data("Kochi")
+
+    assert result["name"] == "Kochi"
+
+    mock_get.assert_called_once_with(
+        "https://api.openweathermap.org/data/2.5/weather",
+        params={
+            "q": "Kochi",
+            "appid": "test_api_key",
+            "units": "metric"   
+        },
+        timeout=10
+    )
+
+
+@patch("services.weather_service.get_api_key")
+@patch("services.weather_service.requests.get")
+def test_fetch_weather_data_http_error(
+    mock_get,
+    mock_get_api_key
+):
+    mock_get_api_key.return_value = "test_api_key"
+
+    mock_get.return_value.raise_for_status.side_effect = (
+        requests.exceptions.HTTPError("404 Client Error")
+    )
+
+    with pytest.raises(requests.exceptions.HTTPError):
+        fetch_weather_data("InvalidCity")
+
+
+@patch("services.weather_service.get_api_key")
+@patch("services.weather_service.requests.get")
+def test_fetch_weather_data_timeout(
+    mock_get,
+    mock_get_api_key
+):
+    mock_get_api_key.return_value = "test_api_key"
+
+    mock_get.side_effect = requests.exceptions.Timeout(
+        "Request timed out"
+    )
+
+    with pytest.raises(requests.exceptions.Timeout):
+        fetch_weather_data("Kochi")
+
+
+@patch("services.weather_service.get_api_key")
+@patch("services.weather_service.requests.get")
+def test_fetch_weather_data_connection_error(
+    mock_get,
+    mock_get_api_key
+):
+    mock_get_api_key.return_value = "test_api_key"
+
+    mock_get.side_effect = requests.exceptions.ConnectionError(
+        "Connection failed"
+    )
+
+    with pytest.raises(requests.exceptions.ConnectionError):
+        fetch_weather_data("Kochi")
