@@ -1,15 +1,22 @@
-
-from utils.input_handler import normalize_city_names
-
-from unittest.mock import patch
-
-from utils.input_handler import get_manual_city_input
-
 import csv
 
 import pytest
 
+
+from utils.input_handler import normalize_city_names
+from utils.input_handler import get_manual_city_input
 from utils.input_handler import read_cities_from_csv
+from utils.input_handler import get_city_input
+
+from pathlib import Path
+
+from unittest.mock import patch
+
+
+
+
+
+
 
 def test_normalize_city_names():
     cities = [" Kochi ", "Bengaluru", "Chennai"]
@@ -174,3 +181,65 @@ def test_csv_with_utf8_bom(tmp_path):
     result = read_cities_from_csv(csv_file)
 
     assert result == ["Kochi", "Chennai"]
+
+
+#===============================================
+# city input selection options
+#===============================================
+def test_get_city_input_manual():
+    with patch(
+        "builtins.input",
+        side_effect=[
+            "1",
+            "Kochi, Bengaluru, Chennai"
+        ]
+    ):
+        result = get_city_input()
+
+    assert result == ["Kochi", "Bengaluru", "Chennai"]
+
+
+def test_get_city_input_csv(tmp_path):
+    csv_file = tmp_path / "cities.csv"
+
+    csv_file.write_text(
+        "city\nKochi\nBengaluru\n",
+        encoding="utf-8"
+    )
+
+    with patch(
+        "builtins.input",
+        side_effect=["2", str(csv_file)]
+    ):
+        result = get_city_input()
+
+    assert result == ["Kochi", "Bengaluru"]
+
+
+def test_get_city_input_invalid_choice():
+    with patch(
+        "builtins.input",
+        return_value="3"
+    ):
+        with pytest.raises(ValueError, match="Invalid choice"):
+            get_city_input()
+
+
+def test_get_city_input_csv_file_not_found():
+    with patch(
+        "builtins.input",
+        side_effect=["2", "missing.csv"]
+    ):
+        with pytest.raises(FileNotFoundError):
+            get_city_input()
+
+
+def test_get_city_input_empty_manual():
+    with patch(
+        "builtins.input",
+        side_effect=["1", ""]
+    ):
+        result = get_city_input()
+
+    assert result == []
+

@@ -99,3 +99,37 @@ def read_cities_from_csv(file_path: Path) -> list[str]:
         ]
 
     return normalize_city_names(city_names)
+
+
+
+
+
+def get_city_input() -> list[str]:
+    """
+    Allow users to select manual or CSV input.
+
+    Returns:
+        List of normalized city names.
+
+    Raises:
+        ValueError: If the user selects an invalid option.
+    """
+    print("\nSelect input method:")
+    print("1. Enter cities manually")
+    print("2. Read cities from CSV")
+
+    choice = input("Enter your choice: ").strip()
+
+    if choice == "1":
+        return get_manual_city_input()
+
+    if choice == "2":
+        file_path = input(
+            "Enter CSV file path: "
+        ).strip()
+
+        return read_cities_from_csv(Path(file_path))
+
+    raise ValueError(
+        "Invalid choice. Please select 1 or 2."
+    )
