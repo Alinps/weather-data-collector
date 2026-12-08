@@ -116,3 +116,136 @@ def test_export_weather_to_csv_uses_timestamped_filename(
 
     assert file_path.name.startswith("weather_report_")
     assert file_path.name.endswith(".csv")
+
+
+
+
+import pytest
+
+from services.csv_export_service import export_weather_to_csv
+
+
+def test_export_rejects_missing_required_fields(tmp_path):
+    invalid_records = [
+        {
+            "city": "Kochi",
+            "temperature": 29.5,
+            "humidity": 78,
+        }
+    ]
+
+    with pytest.raises(ValueError, match="missing fields"):
+        export_weather_to_csv(invalid_records, tmp_path)
+
+
+def test_export_rejects_non_dictionary_record(tmp_path):
+    invalid_records = ["invalid record"]
+
+    with pytest.raises(ValueError, match="must be a dictionary"):
+        export_weather_to_csv(invalid_records, tmp_path)
+
+
+def test_export_generates_unique_filename(tmp_path):
+    weather = [
+        {
+            "city": "Kochi",
+            "temperature": 29.5,
+            "humidity": 78,
+            "description": "light rain",
+            "wind_speed": 3.5,
+        }
+    ]
+
+    first_path = export_weather_to_csv(weather, tmp_path)
+    second_path = export_weather_to_csv(weather, tmp_path)
+
+    assert first_path.exists()
+    assert second_path.exists()
+    assert first_path != second_path
+
+
+def test_export_does_not_overwrite_existing_report(tmp_path):
+    weather = [
+        {
+            "city": "Kochi",
+            "temperature": 29.5,
+            "humidity": 78,
+            "description": "light rain",
+            "wind_speed": 3.5,
+        }
+    ]
+
+    first_path = export_weather_to_csv(weather, tmp_path)
+    original_content = first_path.read_text(encoding="utf-8")
+
+    second_path = export_weather_to_csv(weather, tmp_path)
+
+    assert first_path.read_text(encoding="utf-8") == original_content
+    assert second_path != first_path
+
+
+
+
+import csv
+
+import pytest
+
+from services.csv_export_service import export_weather_to_csv
+
+
+def test_export_removes_incomplete_file_when_writing_fails(
+    tmp_path,
+    monkeypatch,
+):
+    weather = [
+        {
+            "city": "Kochi",
+            "temperature": 29.5,
+            "humidity": 78,
+            "description": "light rain",
+            "wind_speed": 3.5,
+        }
+    ]
+
+    def raise_write_error(self, rows):
+        raise OSError("Simulated CSV writing failure")
+
+    monkeypatch.setattr(
+        csv.DictWriter,
+        "writerows",
+        raise_write_error,
+    )
+
+    with pytest.raises(OSError, match="Simulated CSV writing failure"):
+        export_weather_to_csv(weather, tmp_path)
+
+    csv_files = list(tmp_path.glob("*.csv"))
+
+    assert csv_files == []
+
+
+def test_export_propagates_directory_creation_error(
+    tmp_path,
+    monkeypatch,
+):
+    weather = [
+        {
+            "city": "Kochi",
+            "temperature": 29.5,
+            "humidity": 78,
+            "description": "light rain",
+            "wind_speed": 3.5,
+        }
+    ]
+
+    def raise_permission_error(*args, **kwargs):
+        raise PermissionError("Permission denied")
+
+    monkeypatch.setattr(
+        type(tmp_path),
+        "mkdir",
+        raise_permission_error,
+    )
+
+    with pytest.raises(PermissionError, match="Permission denied"):
+        export_weather_to_csv(weather, tmp_path / "reports")
