@@ -318,4 +318,13 @@ Application Completed
 
 ## License
 
-No license has been specified for this project yet. All rights are reserved by the project owner unless a license is added.
+This project is developed and distributed for **educational and learning purposes only**.
+
+Permission is granted to view, study, and modify the source code for personal learning, experimentation, and educational activities.
+
+- Commercial use or redistribution for commercial purposes is not permitted without prior written permission from the project owner.
+- The project is provided "as is", without any warranty or guarantee.
+- The project owner is not responsible for any damages resulting from the use of this software.
+- Third-party libraries and services remain subject to their respective licenses and terms of service.
+
+For permissions beyond educational use, please contact the project owner.
