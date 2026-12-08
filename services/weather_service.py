@@ -3,8 +3,47 @@ import requests
 
 from config.settings import get_api_key
 
+from exceptions.weather_exceptions import (
+    CityNotFoundError,
+    RateLimitError,
+    WeatherAuthenticationError,
+    WeatherRequestError,
+    WeatherServiceUnavailableError,
+)
+
 
 BASE_URL = "https://api.openweathermap.org/data/2.5/weather"
+
+
+def _handle_http_error(response: requests.Response) -> None:
+    """
+    Convert unsuccessful HTTP responses into application-specific exceptions.
+    """
+    status_code = response.status_code
+
+    if status_code == 401:
+        raise WeatherAuthenticationError(
+            "Invalid or unauthorized OpenWeatherMap API key."
+        )
+
+    if status_code == 404:
+        raise CityNotFoundError(
+            "The requested city was not found."
+        )
+
+    if status_code == 429:
+        raise RateLimitError(
+            "OpenWeatherMap API rate limit exceeded."
+        )
+
+    if 500 <= status_code <= 599:
+        raise WeatherServiceUnavailableError(
+            "OpenWeatherMap service is currently unavailable."
+        )
+
+    raise WeatherRequestError(
+        f"Weather API request failed with HTTP status {status_code}."
+    )
 
 
 def fetch_weather_data(city: str) -> dict:
@@ -33,7 +72,8 @@ def fetch_weather_data(city: str) -> dict:
         timeout=10
     )
 
-    response.raise_for_status()
+    if not response.ok:
+        _handle_http_error(response)
 
     return response.json()
 
