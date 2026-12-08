@@ -36,3 +36,36 @@ def fetch_weather_data(city: str) -> dict:
     response.raise_for_status()
 
     return response.json()
+
+
+
+
+def extract_weather_information(weather_data: dict) -> dict:
+    """
+    Extract required weather information from API response.
+
+    Args:
+        weather_data: JSON response from OpenWeatherMap.
+
+    Returns:
+        Dictionary containing standardized weather information.
+
+    Raises:
+        ValueError: If required weather information is missing
+                    or has an invalid structure.
+    """
+    try:
+        weather_info = {
+            "city": weather_data["name"],
+            "temperature": weather_data["main"]["temp"],
+            "humidity": weather_data["main"]["humidity"],
+            "description": weather_data["weather"][0]["description"],
+            "wind_speed": weather_data["wind"]["speed"]
+        }
+
+    except (KeyError, IndexError, TypeError) as exc:
+        raise ValueError(
+            "Invalid weather API response structure."
+        ) from exc
+
+    return weather_info

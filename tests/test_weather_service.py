@@ -88,3 +88,70 @@ def test_fetch_weather_data_connection_error(
 
     with pytest.raises(requests.exceptions.ConnectionError):
         fetch_weather_data("Kochi")
+
+
+
+
+from services.weather_service import extract_weather_information
+
+
+@pytest.fixture
+def sample_weather_data():
+    return {
+        "name": "Kochi",
+        "main": {
+            "temp": 29.5,
+            "humidity": 78
+        },
+        "weather": [
+            {
+                "description": "scattered clouds"
+            }
+        ],
+        "wind": {
+            "speed": 3.5
+        }
+    }
+
+
+def test_extract_weather_information(sample_weather_data):
+    result = extract_weather_information(sample_weather_data)
+
+    assert result == {
+        "city": "Kochi",
+        "temperature": 29.5,
+        "humidity": 78,
+        "description": "scattered clouds",
+        "wind_speed": 3.5
+    }
+
+
+def test_extract_weather_missing_temperature(sample_weather_data):
+    del sample_weather_data["main"]["temp"]
+
+    with pytest.raises(ValueError, match="Invalid weather API response"):
+        extract_weather_information(sample_weather_data)
+
+
+def test_extract_weather_empty_weather_list(sample_weather_data):
+    sample_weather_data["weather"] = []
+
+    with pytest.raises(ValueError, match="Invalid weather API response"):
+        extract_weather_information(sample_weather_data)
+
+
+def test_extract_weather_missing_wind(sample_weather_data):
+    del sample_weather_data["wind"]
+
+    with pytest.raises(ValueError, match="Invalid weather API response"):
+        extract_weather_information(sample_weather_data)
+
+
+def test_extract_weather_missing_city(sample_weather_data):
+    del sample_weather_data["name"]
+
+    with pytest.raises(ValueError, match="Invalid weather API response"):
+        extract_weather_information(sample_weather_data)
+
+
+
