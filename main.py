@@ -1,16 +1,19 @@
 
 import logging
+from pathlib import Path
 
 from exceptions.weather_exceptions import WeatherError
+from services.csv_export_service import export_weather_to_csv
 from services.weather_collection_service import (
     collect_weather_for_cities,
 )
-from utils.input_handler import get_city_input
 from services.report_service import display_weather_report
+from utils.input_handler import get_city_input
 
 
 logger = logging.getLogger(__name__)
 
+OUTPUT_DIR = Path(__file__).resolve().parent / "data" / "output"
 
 
 def main() -> None:
@@ -30,7 +33,10 @@ def main() -> None:
             print("No valid cities provided. Exiting application.")
             return
 
-        print(f"\nCollecting weather information for {len(cities)} cities...")
+        print(
+            f"\nCollecting weather information for "
+            f"{len(cities)} cities..."
+        )
 
         successful_results, failed_results = (
             collect_weather_for_cities(cities)
@@ -40,6 +46,24 @@ def main() -> None:
             successful_results,
             failed_results,
         )
+
+        if not successful_results:
+            print("\nNo successful weather records to export.")
+            logger.info("CSV export skipped: no successful records.")
+            return
+
+        try:
+            report_path = export_weather_to_csv(
+                successful_results,
+                OUTPUT_DIR,
+            )
+
+            print(f"\nWeather report exported successfully: {report_path}")
+            logger.info("Weather report exported to: %s", report_path)
+
+        except (OSError, ValueError) as exc:
+            logger.exception("Failed to export weather report: %s", exc)
+            print(f"\nWeather data collected, but CSV export failed: {exc}")
 
     except WeatherError as exc:
         logger.exception("Weather application error: %s", exc)
