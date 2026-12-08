@@ -69,3 +69,20 @@ def extract_weather_information(weather_data: dict) -> dict:
         ) from exc
 
     return weather_info
+
+
+
+
+def get_weather(city: str) -> dict:
+    """
+    Retrieve and extract current weather information for a city.
+
+    Args:
+        city: Name of the city.
+
+    Returns:
+        Standardized weather information dictionary.
+    """
+    raw_weather_data = fetch_weather_data(city)
+
+    return extract_weather_information(raw_weather_data)

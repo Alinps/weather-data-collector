@@ -155,3 +155,59 @@ def test_extract_weather_missing_city(sample_weather_data):
 
 
 
+
+
+from unittest.mock import patch
+
+from services.weather_service import get_weather
+
+
+@patch("services.weather_service.extract_weather_information")
+@patch("services.weather_service.fetch_weather_data")
+def test_get_weather(
+    mock_fetch,
+    mock_extract
+):
+    raw_data = {"name": "Kochi"}
+
+    expected_weather = {
+        "city": "Kochi",
+        "temperature": 29.5,
+        "humidity": 78,
+        "description": "scattered clouds",
+        "wind_speed": 3.5
+    }
+
+    mock_fetch.return_value = raw_data
+    mock_extract.return_value = expected_weather
+
+    result = get_weather("Kochi")
+
+    mock_fetch.assert_called_once_with("Kochi")
+    mock_extract.assert_called_once_with(raw_data)
+
+    assert result == expected_weather
+
+
+@patch("services.weather_service.fetch_weather_data")
+def test_get_weather_propagates_api_error(mock_fetch):
+    mock_fetch.side_effect = ValueError("API error")
+
+    with pytest.raises(ValueError, match="API error"):
+        get_weather("Kochi")
+
+
+@patch("services.weather_service.extract_weather_information")
+@patch("services.weather_service.fetch_weather_data")
+def test_get_weather_propagates_extraction_error(
+    mock_fetch,
+    mock_extract
+):
+    mock_fetch.return_value = {"name": "Kochi"}
+
+    mock_extract.side_effect = ValueError(
+        "Invalid weather API response"
+    )
+
+    with pytest.raises(ValueError, match="Invalid weather API response"):
+        get_weather("Kochi")
