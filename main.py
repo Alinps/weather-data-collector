@@ -1,50 +1,19 @@
 
 import logging
+from pathlib import Path
 
 from exceptions.weather_exceptions import WeatherError
+from services.csv_export_service import export_weather_to_csv
 from services.weather_collection_service import (
     collect_weather_for_cities,
 )
+from services.report_service import display_weather_report
 from utils.input_handler import get_city_input
 
 
 logger = logging.getLogger(__name__)
 
-
-def display_weather_results(
-    successful_results: list[dict],
-    failed_results: list[dict],
-) -> None:
-    """Display successful weather records and failed city requests."""
-
-    print("\n" + "=" * 55)
-    print("WEATHER COLLECTION RESULTS")
-    print("=" * 55)
-
-    if successful_results:
-        print("\nSUCCESSFUL RESULTS")
-
-        for weather in successful_results:
-            print(f"\nCity: {weather['city']}")
-            print(f"Temperature: {weather['temperature']} °C")
-            print(f"Humidity: {weather['humidity']}%")
-            print(f"Description: {weather['description']}")
-            print(f"Wind speed: {weather['wind_speed']} m/s")
-
-    if failed_results:
-        print("\nFAILED RESULTS")
-
-        for failure in failed_results:
-            print(f"\nCity: {failure['city']}")
-            print(f"Error: {failure['error']}")
-
-    print("\n" + "=" * 55)
-    print("COLLECTION SUMMARY")
-    print("=" * 55)
-    print(f"Total cities: {len(successful_results) + len(failed_results)}")
-    print(f"Successful: {len(successful_results)}")
-    print(f"Failed: {len(failed_results)}")
-    print("=" * 55)
+OUTPUT_DIR = Path(__file__).resolve().parent / "data" / "output"
 
 
 def main() -> None:
@@ -64,16 +33,37 @@ def main() -> None:
             print("No valid cities provided. Exiting application.")
             return
 
-        print(f"\nCollecting weather information for {len(cities)} cities...")
+        print(
+            f"\nCollecting weather information for "
+            f"{len(cities)} cities..."
+        )
 
         successful_results, failed_results = (
             collect_weather_for_cities(cities)
         )
 
-        display_weather_results(
+        display_weather_report(
             successful_results,
             failed_results,
         )
+
+        if not successful_results:
+            print("\nNo successful weather records to export.")
+            logger.info("CSV export skipped: no successful records.")
+            return
+
+        try:
+            report_path = export_weather_to_csv(
+                successful_results,
+                OUTPUT_DIR,
+            )
+
+            print(f"\nWeather report exported successfully: {report_path}")
+            logger.info("Weather report exported to: %s", report_path)
+
+        except (OSError, ValueError) as exc:
+            logger.exception("Failed to export weather report: %s", exc)
+            print(f"\nWeather data collected, but CSV export failed: {exc}")
 
     except WeatherError as exc:
         logger.exception("Weather application error: %s", exc)
