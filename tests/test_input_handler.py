@@ -55,8 +55,17 @@ def test_empty_list():
 
     assert result == []
 
+    
 
+@patch("builtins.input", return_value="invalid")
+def test_get_city_input_invalid_choice(mock_input):
+    with pytest.raises(
+        ValueError,
+        match="Invalid choice",
+    ):
+        get_city_input()
 
+    mock_input.assert_called_once()
 
 
 
