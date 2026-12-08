@@ -19,6 +19,14 @@ class CityNotFoundError(WeatherAPIError):
 class RateLimitError(WeatherAPIError):
     """Raised when the API rate limit is exceeded."""
 
+    def __init__(
+        self,
+        message: str,
+        retry_after: str | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
 
 class WeatherServiceUnavailableError(WeatherAPIError):
     """Raised when the weather API server is unavailable."""
