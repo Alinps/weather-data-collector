@@ -1,5 +1,6 @@
 
 import logging
+from config.logging_config import setup_logging
 from pathlib import Path
 
 from exceptions.weather_exceptions import WeatherError
@@ -70,9 +71,10 @@ def main() -> None:
         print(f"\nApplication error: {exc}")
 
     except (ValueError, OSError) as exc:
-        logger.warning("Application input error: %s", exc)
+        logger.exception("Application execution failed: %s", exc)
         print(f"\nApplication error: {exc}")
 
 
 if __name__ == "__main__":
+    setup_logging()
     main()
