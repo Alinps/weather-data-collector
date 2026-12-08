@@ -51,7 +51,14 @@ def main() -> None:
     """Run the weather data collection application."""
 
     try:
-        cities = get_city_input()
+        while True:
+            try:
+                cities = get_city_input()
+                break
+
+            except ValueError as exc:
+                print(f"\nInput error: {exc}")
+                logger.warning("Invalid input: %s", exc)
 
         if not cities:
             print("No valid cities provided. Exiting application.")
@@ -73,7 +80,7 @@ def main() -> None:
         print(f"\nApplication error: {exc}")
 
     except (ValueError, OSError) as exc:
-        logger.exception("Application input error: %s", exc)
+        logger.warning("Application input error: %s", exc)
         print(f"\nApplication error: {exc}")
 
 
